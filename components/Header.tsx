@@ -56,9 +56,9 @@ export function Header() {
         <div className="md:hidden border-b border-slate-800 bg-slate-950 px-6 py-6 space-y-4">
           <nav className="flex flex-col gap-4 text-base font-medium text-slate-300">
             <Link href="#features" onClick={() => setMobileMenuOpen(false)}>Features</Link>
-            <Link href="#tracking" onClick={() => setMobileMenuOpen(false)}>Live Tracking</Link>
-            <Link href="#dispatch" onClick={() => setMobileMenuOpen(false)}>Geospatial Dispatch</Link>
-            <Link href="#analytics" onClick={() => setMobileMenuOpen(false)}>Analytics</Link>
+            <Link href="/tracking" onClick={() => setMobileMenuOpen(false)}>Live Tracking</Link>
+            <Link href="/dispatch" onClick={() => setMobileMenuOpen(false)}>Geospatial Dispatch</Link>
+            <Link href="/analytics" onClick={() => setMobileMenuOpen(false)}>Analytics</Link>
           </nav>
           <div className="pt-4 border-t border-slate-800 flex flex-col gap-3">
             <Link href="/login" className="w-full text-center text-slate-300 font-semibold py-2">

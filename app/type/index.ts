@@ -12,8 +12,10 @@ interface geoJsonPoint{
 
 export interface Itenant{
     _id?:string;
-    name:string;
-    slug:string;
+    companyName:string;
+    subdomain:string;
+    contactEmail:string;
+    isActive:boolean;
     createdAt:Date;
     updatedAt:Date;
 }

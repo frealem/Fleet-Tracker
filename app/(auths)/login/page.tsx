@@ -1,30 +1,68 @@
-// app/(auth)/register/page.tsx
+// app/(auth)/login/page.tsx
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, Suspense } from "react";
+import { getSession, signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Truck, Lock, Mail, User, AlertCircle, ArrowRight } from "lucide-react";
-import { registerUser } from "@/app/actions/auth";
+import { Truck, Lock, Mail, AlertCircle, ArrowRight } from "lucide-react";
 
-export default function RegisterPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl");
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
 
-    const formData = new FormData(e.currentTarget);
-    const result = await registerUser(formData);
+    try {
+   const result = await signIn("credentials", {
+    redirect: false,
+    email,
+    password,
+});
 
-    if (result.error) {
-      setError(result.error);
+if (result?.error) {
+    setError(result.error === "CredentialsSignin" ? "Invalid email or password." : result.error);
+    setIsLoading(false);
+    return;
+}
+
+// Use official getSession helper instead of manual fetch
+const session = await getSession();
+console.log("Active Session:", session);
+
+if (!session || !session.user) {
+    setError("Session not established. Please try again.");
+    setIsLoading(false);
+    return;
+}
+
+const userRole = session.user.role;
+
+if (userRole === "MANAGER") {
+    router.push("/dashboard/manager");
+} else if (userRole === "DRIVER") {
+    router.push("/dashboard/driver");
+} else if (userRole === "CUSTOMER") {
+    router.push("/dashboard/customer");
+} else {
+    router.push("/dashboard");
+}
+
+router.refresh();
+setIsLoading(false);
+    } catch (err: any) {
+      console.error("SignIn Exception:", err);
+      setError(err?.message || "An unexpected error occurred. Please try again.");
       setIsLoading(false);
-    } else {
-      router.push("/login?registered=true");
     }
   };
 
@@ -40,10 +78,10 @@ export default function RegisterPage() {
             <Truck className="h-7 w-7" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">
-            Create your <span className="text-emerald-500">FleetPulse</span> account
+            Welcome back to <span className="text-emerald-500">FleetPulse</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Set up your organization dashboard workspace
+            Enter your credentials to access your dispatch dashboard
           </p>
         </div>
 
@@ -54,25 +92,7 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Full Name
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
-                <User className="h-4 w-4" />
-              </div>
-              <input
-                name="full_name"
-                type="text"
-                required
-                placeholder="John Doe"
-                className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
-              />
-            </div>
-          </div>
-
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
               Email Address
@@ -82,27 +102,34 @@ export default function RegisterPage() {
                 <Mail className="h-4 w-4" />
               </div>
               <input
-                name="email"
                 type="email"
                 required
-                placeholder="customer@fleetpulse.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="manager@fleetpulse.com"
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Password
+              </label>
+              <Link href="/forgot-password" className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
                 <Lock className="h-4 w-4" />
               </div>
               <input
-                name="password"
                 type="password"
                 required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
@@ -112,16 +139,16 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50 transition-all mt-6"
+            className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50 transition-all"
           >
             {isLoading ? (
               <span className="flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                Creating account...
+                Signing in...
               </span>
             ) : (
               <>
-                Register Account
+                Sign In to Dashboard
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </>
             )}
@@ -129,12 +156,20 @@ export default function RegisterPage() {
         </form>
 
         <p className="text-center text-xs text-slate-500">
-          Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-emerald-400 hover:text-emerald-300">
-            Sign in
+          Don't have an organization account?{" "}
+          <Link href="/signup" className="font-semibold text-emerald-400 hover:text-emerald-300">
+            Register tenant
           </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">Loading login portal...</div>}>
+      <LoginForm />
+    </Suspense>
   );
 }

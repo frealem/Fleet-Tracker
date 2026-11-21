@@ -1,4 +1,5 @@
-import { handlers } from "@/app/auth";
+import NextAuth from "next-auth";
+import { authOptions } from "@/lib/authOptions";
 
-export const GET= handlers;
-export const POST= handlers;
+const handler = NextAuth(authOptions);
+export { handler as GET, handler as POST };

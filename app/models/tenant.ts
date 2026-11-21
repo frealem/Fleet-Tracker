@@ -4,8 +4,10 @@ import {Itenant} from "../type/index";
 export interface ItenantDocument extends Omit<Itenant,"_id">, Document {};
 const tenantSchema=new Schema<ItenantDocument>(
 {
-    name:{type:String,required:true,trim:true},
-    slug:{type:String,required:true,trim:true,unique:true},
+    companyName:{type:String,required:true,trim:true},
+    subdomain:{type:String,required:true,trim:true,unique:true},
+    contactEmail:{type:String,required:true,trim:true,unique:true},
+    isActive:{type:Boolean,default:true}
 },
 {
     timestamps:true,

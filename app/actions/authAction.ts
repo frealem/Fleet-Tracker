@@ -9,7 +9,7 @@ export async function registerUser(formData: FormData) {
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
     
-    const role = "CUSTOMER";
+    const role = "CUSTOMER"; 
 
     if (!full_name || !email || !password) {
         return { success: false, error: 'Please fill in all fields' };
