@@ -1,100 +1,54 @@
-'use server'
+// src/app/actions/tripAction.ts
+'use server';
 
-import { revalidatePath } from "next/cache"
-import { Types } from "mongoose"
-import { connectToDatabase } from "@/lib/db"
-import { Trip } from "../models/trip"
-import { Driver } from "../models/driver"
-import { Vehicle } from "../models/vehicle"
-import { CreateTripInput, createTripSchema } from "@/lib/validations/trips"
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
+import { connectToDatabase } from "@/lib/db";
+import { Order } from "@/app/models/bookDispatch";
+import { revalidatePath } from "next/cache";
+import mongoose from "mongoose";
 
-export async function createTripDispatch(input: CreateTripInput) {
-
-  const validation = createTripSchema.safeParse(input)
-
-  if (!validation.success) {
-    return {
-      success: false,
-      error: validation.error.flatten().fieldErrors,
+export async function createOrderAction(formData: FormData) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !session.user?.id) {
+      return { success: false, error: "You must be signed in to book a dispatch." };
     }
-  }
 
-  const validatedData = validation.data;
-  const mongoose = await connectToDatabase();
+    await connectToDatabase();
 
-  let session = null;
-  try {
-    session = await mongoose.startSession();
-    session.startTransaction();
-  } catch (sessionErr) {
-    console.warn("MongoDB Transactions not supported on this instance. Proceeding without session.");
-    session = null;
-  }
+    const tenantId = formData.get("tenantId") as string;
+    const originAddress = (formData.get("originAddress") as string)?.trim();
+    const destinationAddress = (formData.get("destinationAddress") as string)?.trim();
+    const cargoDetails = (formData.get("cargoDetails") as string)?.trim() || "Standard Freight Cargo";
 
-  try {
-    const tripCode = `Trip-${Math.floor(1000 + Math.random() * 9000)}`;
+    if (!tenantId || !originAddress || !destinationAddress) {
+      return { success: false, error: "Please select a company and fill in origin and destination addresses." };
+    }
 
-    const newTrip = new Trip({
-      tenantId: new Types.ObjectId(validatedData.tenantId),
-      tripCode,
-      driverId: new Types.ObjectId(validatedData.driverId),
-      vehicleId: new Types.ObjectId(validatedData.vehicleId),
-      origin: {
-        address: validatedData.originAddress,
-        location: {
-          type: 'Point',
-          coordinates: validatedData.originCoordinates,
-        },
-      },
-      destination: {
-        address: validatedData.destinationAddress,
-        location: {
-          type: 'Point',
-          coordinates: validatedData.destinationCoordinates,
-        },
-      },
-      status: 'DISPATCHED',
-      dispatchedAt: new Date(),
+    const newOrder = await Order.create({
+      tenantId: new mongoose.Types.ObjectId(tenantId),
+      customerId: new mongoose.Types.ObjectId(session.user.id),
+      origin: originAddress,
+      destination: destinationAddress,
+      cargoDetails,
+      status: "PENDING",
     });
 
+    const trackingCode = `ORD-${newOrder._id.toString().slice(-6).toUpperCase()}`;
 
-    const opts = session ? { session } : {};
-
-    await newTrip.save(opts);
-    await Driver.findByIdAndUpdate(
-      validatedData.driverId,
-      { isAvailable: false },
-      opts
-    );
-
-    await Vehicle.findByIdAndUpdate(
-      validatedData.vehicleId,
-      { status: 'IN_TRANSIT' },
-      opts
-    );
-
-    if (session) {
-      await session.commitTransaction();
-      session.endSession();
-    }
-
-    revalidatePath('/dispatch');
+    revalidatePath("/dashboard/customer");
+    revalidatePath("/dashboard/customer/track");
+    revalidatePath("/dashboard/manager");
 
     return {
       success: true,
-      tripId: newTrip._id.toString(),
+      message: `Booking submitted successfully (${trackingCode})!`,
+      tripCode: trackingCode,
+      orderId: newOrder._id.toString(),
     };
-
-  } catch (err: any) {
-    if (session) {
-      await session.abortTransaction();
-      session.endSession();
-    }
-
-    console.error('Error creating trip:', err);
-    return {
-      success: false,
-      error: err.message || 'Failed to create trip',
-    };
+  } catch (error: any) {
+    console.error("Booking error:", error);
+    return { success: false, error: error.message || "Failed to create booking." };
   }
 }

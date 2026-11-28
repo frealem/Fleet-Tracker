@@ -1,31 +1,36 @@
-// app/models/user.ts
-import mongoose, { models, model, Schema } from "mongoose";
-import bcrypt from "bcryptjs";
+import mongoose, { Model, Schema, Document, Types } from "mongoose";
 
-export interface IUser {
-    full_name: string;
-    email: string;
-    password: string;
-    role:  "SUPERADMIN"|"MANAGER" | "DRIVER" | "CUSTOMER";
-    tenantId: mongoose.Types.ObjectId;
+export interface IUserDocument extends Document {
+  _id: Types.ObjectId;
+  tenantId?: Types.ObjectId; // Optional for global CUSTOMER accounts
+  full_name: string;
+  email: string;
+  password: string;
+  phone: string;
+  role: "SUPER_ADMIN" | "MANAGER" | "DRIVER" | "CUSTOMER";
 }
 
-export const userSchema = new Schema<IUser>({
-    full_name: { type: String, required: true },
-    email: { type: String, required: true, unique: true, lowercase: true },
+const userSchema = new Schema<IUserDocument>(
+  {
+    tenantId: {
+      type: Schema.Types.ObjectId,
+      ref: "Tenant",
+      required: false,
+      index: true,
+    },
+    full_name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, select: false },
-    role: { type: String, enum: ["SUPERADMIN","MANAGER", "DRIVER", "CUSTOMER"], default: "CUSTOMER" },
-    tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
-},
-{ timestamps: true }
+    phone: { type: String, required: true, trim: true },
+    role: {
+      type: String,
+      enum: ["SUPER_ADMIN", "MANAGER", "DRIVER", "CUSTOMER"],
+      default: "CUSTOMER",
+      index: true,
+    },
+  },
+  { timestamps: true }
 );
 
-// Clean async pre-save hook without the 'next' parameter conflict
-userSchema.pre("save", async function () {
-    if (!this.isModified("password")) return;
-    
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-});
-
-export const User = models.User || model<IUser>('User', userSchema);
+export const User: Model<IUserDocument> =
+  mongoose.models.User || mongoose.model<IUserDocument>("User", userSchema);

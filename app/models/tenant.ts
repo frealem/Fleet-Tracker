@@ -1,17 +1,11 @@
-import mongoose, {Document,Model,Schema} from "mongoose";
-import {Itenant} from "../type/index";
+// app/models/tenant.ts
+import mongoose, { Schema, model, models } from "mongoose";
 
-export interface ItenantDocument extends Omit<Itenant,"_id">, Document {};
-const tenantSchema=new Schema<ItenantDocument>(
-{
-    companyName:{type:String,required:true,trim:true},
-    subdomain:{type:String,required:true,trim:true,unique:true},
-    contactEmail:{type:String,required:true,trim:true,unique:true},
-    isActive:{type:Boolean,default:true}
-},
-{
-    timestamps:true,
-}
-)
+const TenantSchema = new Schema({
+    companyName: { type: String, required: true },
+    subdomain: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    contactEmail: { type: String, required: true },
+    isActive: { type: Boolean, default: true },
+}, { timestamps: true });
 
-export const Tenant:Model<ItenantDocument>= mongoose.models.Tenant || mongoose.model<ItenantDocument>("Tenant",tenantSchema)
+export const Tenant = models.Tenant || model("Tenant", TenantSchema);

@@ -29,13 +29,14 @@ export const authOptions: NextAuthOptions = {
 
                 if (!isPasswordValid) throw new Error("Invalid email or password.");
 
-                return {
-                    id: user._id.toString(),
-                    email: user.email,
-                    full_name: user.full_name,
-                    role: user.role,
-                    tenantId: user.tenantId.toString(),
-                };
+               return {
+  id: user._id.toString(),
+  email: user.email,
+  name: user.full_name,
+  full_name: user.full_name,
+  role: user.role,
+  tenantId: user.tenantId ? user.tenantId.toString() : undefined,
+};
             }
         })
     ],
@@ -43,24 +44,26 @@ export const authOptions: NextAuthOptions = {
         strategy: "jwt",
     },
     callbacks: {
-        async jwt({token,user}){
-            if(user){
-                token.role = (user as any).role;
-                token.id=(user as any).id;
-        token.tenantId = (user as any).tenantId;
-                token.full_name=user.full_name;
-            }
-            return token;
-        },
-        async session({session,token}){
-            if(session.user){
-                session.user.role=token.role as string;
-                session.user.tenantId=token.tenantId as string;
-                session.user.email=token.email as string;
-                session.user.full_name=token.full_name as string;
-            }
-            return session;
-        }},
+  async jwt({ token, user }) {
+    if (user) {
+      token.role = user.role;
+      token.id = user.id;
+      token.tenantId = user.tenantId;
+      token.full_name = user.full_name;
+    }
+    return token;
+  },
+  async session({ session, token }) {
+    if (session.user) {
+      session.user.role = token.role;
+      session.user.tenantId = token.tenantId;
+      session.user.email = token.email as string;
+      session.user.full_name = token.full_name;
+      session.user.id = token.id;
+    }
+    return session;
+  },
+},
     pages: {
         signIn: "/login",
         

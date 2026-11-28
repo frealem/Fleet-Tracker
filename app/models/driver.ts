@@ -1,11 +1,20 @@
-import mongoose ,{Model,Schema,Document, Types}from "mongoose";
-import {Idriver} from "../type/index";
+import { Model, Schema, Document, Types } from "mongoose";
+import mongoose from "mongoose";
 
-
-export interface IDriverDocument extends Omit<Idriver,"_id" | "tenantId" | "assignedVehicleId">{
-    _id: Types.ObjectId;
-    tenantId:Types.ObjectId,
-assignedVehicleId:Types.ObjectId};
+export interface IDriverDocument extends Document {
+  _id: Types.ObjectId;
+  tenantId: Types.ObjectId;
+  full_name: string;
+  email: string;
+  phone: string;
+  assignedVehicleId?: Types.ObjectId;
+  isAvailable: boolean;
+  location: {
+    type: "Point";
+    coordinates: [number, number]; // [lng, lat]
+  };
+  lastLocationUpdate: Date;
+}
 
 const DriverSchema = new Schema<IDriverDocument>(
   {
@@ -16,7 +25,7 @@ const DriverSchema = new Schema<IDriverDocument>(
     assignedVehicleId: { type: Schema.Types.ObjectId, ref: 'Vehicle' },
     isAvailable: { type: Boolean, default: true, index: true },
     
-    // GeoJSON Point for MongoDB $near / $geoWithin spatial queries
+    // GeoJSON Point for MongoDB spatial queries
     location: {
       type: {
         type: String,
@@ -27,6 +36,7 @@ const DriverSchema = new Schema<IDriverDocument>(
       coordinates: {
         type: [Number], // [longitude, latitude]
         required: true,
+        default: [38.7578, 8.9806], // Default Addis Ababa coordinates
       },
     },
     lastLocationUpdate: { type: Date, default: Date.now },
@@ -34,7 +44,8 @@ const DriverSchema = new Schema<IDriverDocument>(
   { timestamps: true }
 );
 
-DriverSchema.index({tenantId:1,isAvailablity:1})
-DriverSchema.index({location:'2dsphere'})
+DriverSchema.index({ tenantId: 1, isAvailable: 1 });
+DriverSchema.index({ location: '2dsphere' });
 
-export const Driver:Model<IDriverDocument>=mongoose.models.Driver || mongoose.model<IDriverDocument>('Driver',DriverSchema)
+export const Driver: Model<IDriverDocument> =
+  mongoose.models.Driver || mongoose.model<IDriverDocument>('Driver', DriverSchema);

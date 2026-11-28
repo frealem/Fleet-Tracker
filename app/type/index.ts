@@ -1,4 +1,4 @@
-export type UserRoles = "MANAGER" | "DRIVER" |"DISPATCHER"
+export type UserRoles = "MANAGER" | "DRIVER" |"SUPER_ADMIN" | "CUSTOMER"
 
 export type VehicleStatus = "IDLE" | "IN_TRANSIT" | "MAINTENANCE" | "DECOMMISSIONED"
 

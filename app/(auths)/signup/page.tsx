@@ -1,11 +1,11 @@
-// app/(auth)/register/page.tsx
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Truck, Lock, Mail, User, AlertCircle, ArrowRight } from "lucide-react";
+import { Truck, Lock, Mail, User, Phone, AlertCircle, ArrowRight } from "lucide-react";
 import { registerUser } from "@/app/actions/authAction";
+import { signIn } from "next-auth/react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -18,13 +18,36 @@ export default function RegisterPage() {
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    const result = await registerUser(formData);
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
 
-    if (result.error) {
-      setError(result.error);
+    try {
+      const result = await registerUser(formData);
+
+      if (!result || !result.success) {
+        setError(result?.error || "Registration failed.");
+        setIsLoading(false);
+        return;
+      }
+
+      const signInResult = await signIn("credentials", {
+        redirect: false,
+        email,
+        password,
+      });
+
+      if (signInResult?.error) {
+        setError("Account created, but auto-login failed. Please sign in manually.");
+        setIsLoading(false);
+        router.push("/login");
+        return;
+      }
+
+      router.refresh();
+      router.push("/dashboard/customer");
+    } catch {
+      setError("An unexpected error occurred. Please try again.");
       setIsLoading(false);
-    } else {
-      router.push("/login?registered=true");
     }
   };
 
@@ -43,7 +66,7 @@ export default function RegisterPage() {
             Create your <span className="text-emerald-500">FleetPulse</span> account
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Set up your organization dashboard workspace
+            Book and track dispatches across verified logistics companies
           </p>
         </div>
 
@@ -67,7 +90,25 @@ export default function RegisterPage() {
                 name="full_name"
                 type="text"
                 required
-                placeholder="John Doe"
+                placeholder="Abebe Kebede"
+                className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+              Phone Number
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                <Phone className="h-4 w-4" />
+              </div>
+              <input
+                name="phone"
+                type="tel"
+                required
+                placeholder="+251 911 000 000"
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
             </div>
@@ -85,7 +126,7 @@ export default function RegisterPage() {
                 name="email"
                 type="email"
                 required
-                placeholder="customer@fleetpulse.com"
+                placeholder="customer@example.com"
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
             </div>
@@ -103,6 +144,7 @@ export default function RegisterPage() {
                 name="password"
                 type="password"
                 required
+                minLength={6}
                 placeholder="••••••••"
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/50 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
