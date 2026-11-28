@@ -1,74 +1,130 @@
-// src/app/dashboard/customer/account/page.tsx
-'use client';
+// app/dashboard/customer/account/page.tsx
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
+import { redirect } from "next/navigation";
+import { connectToDatabase } from "@/lib/db";
+import { User } from "@/app/models/user";
+import { updateCustomerProfile } from "@/app/actions/customerAccountAction";
+import { LogoutButton } from "@/components/logoutButton";
+import mongoose from "mongoose";
 
-import { signOut, useSession } from "next-auth/react";
-import { LogOut, User, Mail, Shield } from "lucide-react";
+export const dynamic = "force-dynamic";
 
-export default function CustomerAccountPage() {
-    const { data: session } = useSession();
+export default async function CustomerAccountPage() {
+  const session = await getServerSession(authOptions);
 
-    return (
-        <div className="space-y-6 max-w-2xl mx-auto py-4">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 md:p-8 shadow-xl backdrop-blur-xl">
-                <h2 className="font-mono text-xl font-bold text-white mb-6 border-b border-slate-800 pb-4">
-                    Customer Account Profile
-                </h2>
+  if (!session || session.user.role !== "CUSTOMER" || !session.user.id) {
+    redirect("/login");
+  }
 
-                <div className="space-y-4">
-                    {/* Name Card */}
-                    <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-400">
-                            <User className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <p className="text-xs text-slate-400 uppercase tracking-wider font-mono">Full Name</p>
-                            <p className="text-sm font-semibold text-white">
-                                {session?.user?.name || session?.user?.full_name || 'Customer User'}
-                            </p>
-                        </div>
-                    </div>
+  await connectToDatabase();
+  const dbUser = (await User.findById(session.user.id).lean()) as any;
 
-                    {/* Email Card */}
-                    <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-400">
-                            <Mail className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <p className="text-xs text-slate-400 uppercase tracking-wider font-mono">Email Address</p>
-                            <p className="text-sm font-semibold text-white">
-                                {session?.user?.email || 'N/A'}
-                            </p>
-                        </div>
-                    </div>
+  return (
+    <div className="max-w-4xl mx-auto space-y-8">
+      {/* Header Info */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 md:p-8 shadow-xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <h2 className="text-xl font-bold text-white">Account Settings</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Manage your personal credentials, contact phone, and security preferences.
+            </p>
+          </div>
 
-                    {/* Role Card */}
-                    <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-400">
-                            <Shield className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <p className="text-xs text-slate-400 uppercase tracking-wider font-mono">Account Role</p>
-                            <p className="text-sm font-semibold text-emerald-400 uppercase">
-                                {session?.user?.role || 'CUSTOMER'}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Logout Action */}
-                <div className="mt-8 pt-6 border-t border-slate-800 flex justify-between items-center">
-                    <p className="text-xs text-slate-500">
-                        your security is our priority. Sign out when you're done to keep your account safe.
-                    </p>
-                    <button
-                        onClick={() => signOut({ callbackUrl: '/' })}
-                        className="flex items-center gap-2 rounded-xl bg-rose-600/20 border border-rose-500/30 px-5 py-3 text-sm font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-lg shadow-rose-950/20"
-                    >
-                        <LogOut className="h-4 w-4" />
-                        Sign Out
-                    </button>
-                </div>
-            </div>
+          <LogoutButton className="rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 px-4 py-2 text-xs font-semibold text-red-400 transition" />
         </div>
-    );
+
+        {/* Profile Update Form */}
+        <form
+          action={async (formData) => {
+            'use server';
+            await updateCustomerProfile(formData);
+          }}
+          className="space-y-6"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Full Name */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                Full Name
+              </label>
+              <input
+                type="text"
+                name="full_name"
+                defaultValue={dbUser?.full_name || session.user.name || ""}
+                required
+                className="w-full rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none transition"
+              />
+            </div>
+
+            {/* Email (Read-only) */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Email Address (Locked)
+              </label>
+              <input
+                type="email"
+                disabled
+                defaultValue={dbUser?.email || session.user.email || ""}
+                className="w-full rounded-xl bg-slate-950/50 border border-slate-800/80 px-4 py-3 text-sm text-slate-500 cursor-not-allowed select-none"
+              />
+            </div>
+
+            {/* Phone Number */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                Phone Number
+              </label>
+              <input
+                type="tel"
+                name="phone"
+                defaultValue={dbUser?.phone || ""}
+                placeholder="+251 9XXXXXXXX"
+                className="w-full rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none transition"
+              />
+            </div>
+
+            {/* Role / Membership Status */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Account Role
+              </label>
+              <div className="flex items-center h-[46px] px-4 rounded-xl bg-slate-950/50 border border-slate-800 text-xs font-mono text-emerald-400">
+                CUSTOMER / SHIPPER
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-4 border-t border-slate-800">
+            <button
+              type="submit"
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-6 py-3 text-xs font-semibold text-white shadow-lg shadow-emerald-500/20 transition active:scale-[0.98]"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Security & System Info */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 md:p-8 space-y-4">
+        <h3 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">
+          System & Security Info
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-400">
+          <div className="rounded-xl bg-slate-950/70 p-4 border border-slate-800 space-y-1">
+            <p className="text-slate-500 uppercase tracking-wider">Account ID</p>
+            <p className="font-mono text-slate-300">{session.user.id}</p>
+          </div>
+          <div className="rounded-xl bg-slate-950/70 p-4 border border-slate-800 space-y-1">
+            <p className="text-slate-500 uppercase tracking-wider">Member Since</p>
+            <p className="font-mono text-slate-300">
+              {dbUser?.createdAt ? new Date(dbUser.createdAt).toLocaleDateString() : "Active Session"}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -25,7 +25,7 @@ export default function HomePage() {
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
-            href="/demo"
+            href="/login"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald
             -600 px-7 py-3.5 text-base font-semibold text-emerald-500 hover:text-white shadow-lg shadow-emerald-500 hover:bg-emerald-500 active:scale-[0.98] transition-all"
           >
@@ -146,7 +146,7 @@ export default function HomePage() {
             <p className="text-slate-300 mt-2 max-w-xl">Set up your multi-tenant account in minutes and manage vehicles with precision.</p>
           </div>
           <Link
-            href="/demo"
+            href="/login"
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-8 py-4 text-base font-semibold text-white shadow-xl hover:bg-emerald-500 transition-all whitespace-nowrap"
           >
             <span>Get Started Now</span>

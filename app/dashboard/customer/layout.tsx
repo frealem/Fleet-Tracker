@@ -1,5 +1,5 @@
 // app/dashboard/customer/layout.tsx
-import Link from "next/link";
+import { CustomerNav } from "@/components/customerNav";
 
 export default function CustomerDashboardLayout({
   children,
@@ -7,39 +7,37 @@ export default function CustomerDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="py-8 max-w-6xl mx-auto px-4">
-      <div>
-        <h1 className="flex items-center justify-center font-bold font-mono my-2 lg:my-6 text-xl">
-          CUSTOMER DASHBOARD
-        </h1>
-        <p className="m-3 rounded-2xl shadow-2xl shadow-emerald-500/20 bg-slate-900/50 border border-slate-800 p-4 md:p-10 text-emerald-400 text-sm">
-          You can manage your activity here. Book a dispatch, track what you ordered, and manage your account. Everything is set up here for our dear customer. You can also contact the manager using the contact information in the tracking area.
-        </p>
-      </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 md:px-8">
+      <div className="max-w-6xl mx-auto space-y-8">
+        
+        {/* Welcome Banner Card */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 md:p-8 shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+          
+          <div className="relative z-10 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-mono uppercase tracking-widest text-emerald-400">
+                Customer Portal
+              </span>
+            </div>
+            
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
+              Dashboard Overview
+            </h1>
+            
+            <p className="text-slate-400 text-sm max-w-3xl leading-relaxed">
+              Manage your freight dispatches, monitor real-time geospatial GPS tracking, and update your account details in one place. Need assistance? Contact your assigned company manager directly through the tracking view.
+            </p>
+          </div>
+        </div>
 
-      {/* Navigation Tabs using standard Next.js Links */}
-      <div className="flex justify-around border-b border-slate-800 pb-4 mb-6">
-        <Link
-          href="/dashboard/customer/track"
-          className="font-mono text-slate-300 hover:text-emerald-400 transition"
-        >
-          Tracking
-        </Link>
-        <Link
-          href="/dashboard/customer/book"
-          className="font-mono text-slate-300 hover:text-emerald-400 transition"
-        >
-          Book Now
-        </Link>
-        <Link
-          href="/dashboard/customer/account"
-          className="font-mono text-slate-300 hover:text-emerald-400 transition"
-        >
-          Account
-        </Link>
-      </div>
+        {/* Navigation Tabs (Client Component for Active State) */}
+        <CustomerNav />
 
-      <main>{children}</main>
+        {/* Main Child View */}
+        <main className="transition-all">{children}</main>
+      </div>
     </div>
   );
 }
